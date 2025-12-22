@@ -1,0 +1,19 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual Environment
+venv/
+env/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Excel & Word Outputs (Hasil generate tidak perlu diupload)
+*.xlsx
+*.docx
+
+# System files
+.DS_Store
+Thumbs.db

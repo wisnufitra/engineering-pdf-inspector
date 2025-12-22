@@ -1,0 +1,6 @@
+customtkinter
+pymupdf
+pandas
+openpyxl
+python-docx
+Pillow
