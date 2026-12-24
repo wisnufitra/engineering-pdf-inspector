@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+**Security**
+- CSV export now also neutralises formula prefixes that follow a separator (`;`, `,`, tab, newline, `|`) inside a value, and quotes every field.
+
 ## 2.0.0
 Complete rewrite on a tested, modular foundation.
 
