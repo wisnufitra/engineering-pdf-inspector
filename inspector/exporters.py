@@ -29,26 +29,46 @@ HEADERS = ["No", "Page", "Reviewer", "Type", "Status", "Comment", "Marked Text",
 _ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
+MAX_CELL_CHARS = 32000                          # Excel cells hold at most 32,767 characters
+
+
 def clean_text(value: str) -> str:
-    return _ILLEGAL.sub("", value or "")
+    """Remove control characters and cap the length so one huge annotation cannot break or stall an export."""
+    value = _ILLEGAL.sub("", value or "")
+    if len(value) > MAX_CELL_CHARS:
+        value = value[:MAX_CELL_CHARS] + " [truncated]"
+    return value
 
 
-_SEPARATED_FORMULA = re.compile(r"([;,\t\r\n|])(\s*)([=+\-@])")
+_SEPARATORS = frozenset(";,\t\r\n|")
+_SKIPPABLE = frozenset(" \t\r\n\"'")      # may sit between a separator and a formula character
+_FORMULA_CHARS = frozenset("=+-@")
 
 
 def _csv_safe(value):
     """Neutralise spreadsheet formula prefixes in untrusted text (CSV injection).
 
-    Besides the start of the value, a prefix is also neutralised after a separator that a
-    spreadsheet may split on (';' is the list separator in many regional settings, so
-    'ok;=cmd' could otherwise become a second cell that starts with '=').
+    A formula character ('=', '+', '-', '@') is defused with a leading apostrophe when it starts the value or
+    follows a separator that a spreadsheet may split on (';' is the list separator in many regional settings),
+    optionally after spaces or quotes. One linear pass, so long inputs cost O(n).
     """
-    if isinstance(value, str):
-        value = clean_text(value)
-        value = _SEPARATED_FORMULA.sub(lambda m: m.group(1) + m.group(2) + "'" + m.group(3), value)
-        if value.lstrip().startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r")):
-            return "'" + value
-    return value
+    if not isinstance(value, str):
+        return value
+    value = clean_text(value)
+    out, at_start, first = [], True, True
+    for ch in value:
+        if at_start and ch in _FORMULA_CHARS:
+            out.append("'")
+            at_start = False
+        elif ch in _SEPARATORS:
+            at_start = True
+        elif at_start and ch not in _SKIPPABLE:
+            at_start = False
+        out.append(ch)
+    result = "".join(out)
+    if value.startswith(("\t", "\r")) and not result.startswith("'"):
+        result = "'" + result
+    return result
 
 
 def _literal(cell):

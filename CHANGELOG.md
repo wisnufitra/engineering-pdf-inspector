@@ -2,7 +2,7 @@
 
 ## 2.0.1
 **Security**
-- CSV export now also neutralises formula prefixes that follow a separator (`;`, `,`, tab, newline, `|`) inside a value, and quotes every field.
+- CSV export now also neutralises formula prefixes that follow a separator (`;`, `,`, tab, newline, `|`) inside a value, and quotes every field. The check is a single linear pass (no regex), and text is capped at 32,000 characters per cell (Excel allows 32,767).
 
 ## 2.0.0
 Complete rewrite on a tested, modular foundation.

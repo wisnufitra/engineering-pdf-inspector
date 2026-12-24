@@ -60,10 +60,33 @@ def test_formula_injection_is_neutralised(tmp_path):
     assert row[5].startswith("'=") and row[2].startswith("'=")
 
 
-def test_csv_separator_cannot_start_a_formula_cell():
-    from inspector.exporters import _csv_safe
-    for raw in ("ok;=cmd|' /C calc'!A0", "a,=1+1", "x\t=SUM(A1)", "line\n@HYPERLINK(1)", "plain text", "5 - 3"):
+def test_csv_separator_cannot_start_a_formula_cell(tmp_path):
+    import csv, time
+    from inspector.exporters import _csv_safe, export_csv
+    payloads = ["ok;=cmd|' /C calc'!A0", "a,=1+1", "x\t=SUM(A1)", "line\n@HYPERLINK(1)", 'ok;"=1+1;x', "ok; '=1", "=1+1",
+                "  =1", "plain text", "5 - 3"]
+    for raw in payloads:
         out = _csv_safe(raw)
         for part in re.split(r"[;,\t\r\n|]", out):
-            assert not part.lstrip().startswith(("=", "+", "@")) or part.lstrip().startswith("'"), (raw, out)
+            stripped = part.lstrip(" \"'")
+            starts_formula = stripped[:1] in ("=", "+", "@") and not part.lstrip(" \"").startswith("'")
+            assert not starts_formula, (raw, out)
     assert _csv_safe("plain text") == "plain text"
+    # parse the real file with a ';' delimiter, as a Indonesian-locale spreadsheet would
+    from inspector.models import Comment
+    c = Comment(no=1, page=1, author="A", kind="Text", content='ok;"=1+1;x', created="", modified="", status="", excerpt="",
+                reply_to=None, rect=(0, 0, 1, 1), xref=1, has_text=True)
+    path = tmp_path / "x.csv"; export_csv([c], str(path))
+    with open(path, encoding="utf-8-sig", newline="") as fh:
+        for row in csv.reader(fh, delimiter=";"):
+            for cell in row:
+                assert not cell.lstrip(' "').startswith(("=", "+", "@")) or cell.lstrip(' "').startswith("'"), cell
+
+
+def test_csv_safe_is_linear_and_capped():
+    import time
+    from inspector.exporters import _csv_safe, MAX_CELL_CHARS
+    t0 = time.perf_counter()
+    _csv_safe("\t" * 200_000 + "x"); _csv_safe("; " * 100_000)
+    assert time.perf_counter() - t0 < 2.0
+    assert len(_csv_safe("a" * 100_000)) <= MAX_CELL_CHARS + 20
