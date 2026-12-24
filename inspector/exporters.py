@@ -41,8 +41,9 @@ def clean_text(value: str) -> str:
 
 
 _SEPARATORS = frozenset(";,\t\r\n|")
-_SKIPPABLE = frozenset(" \t\r\n\"'")      # may sit between a separator and a formula character
-_FORMULA_CHARS = frozenset("=+-@")
+_INVISIBLE = frozenset("\u200b\u200c\u200d\u2060\ufeff\u00ad")   # zero-width characters and BOM / soft hyphen
+_QUOTES = frozenset("\"'")                                  # may sit between a separator and a formula character
+_FORMULA_CHARS = frozenset("=+-@\uff1d\uff0b\uff0d\uff20")   # ASCII and full-width forms
 
 
 def _csv_safe(value):
@@ -62,7 +63,7 @@ def _csv_safe(value):
             at_start = False
         elif ch in _SEPARATORS:
             at_start = True
-        elif at_start and ch not in _SKIPPABLE:
+        elif at_start and not (ch.isspace() or ch in _QUOTES or ch in _INVISIBLE):
             at_start = False
         out.append(ch)
     result = "".join(out)

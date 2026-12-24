@@ -90,3 +90,11 @@ def test_csv_safe_is_linear_and_capped():
     _csv_safe("\t" * 200_000 + "x"); _csv_safe("; " * 100_000)
     assert time.perf_counter() - t0 < 2.0
     assert len(_csv_safe("a" * 100_000)) <= MAX_CELL_CHARS + 20
+
+
+def test_unicode_space_and_invisible_prefixes_are_neutralised():
+    from inspector.exporters import _csv_safe
+    for raw in ("\u00a0=1+1", "\u3000=1+1", "\u200b=1+1", "\ufeff=cmd", "ok;\u00a0=1", "ok;\u3000@SUM(1)", "\uff1d1+1", "ok;\u200b\"=1"):
+        out = _csv_safe(raw)
+        assert "'" in out and out.index("'") < max(out.find("="), out.find("@"), out.find("\uff1d"), 0) + 1, (raw, out)
+        assert "'=" in out or "'@" in out or "'\uff1d" in out, (raw, out)
