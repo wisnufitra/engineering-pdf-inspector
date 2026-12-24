@@ -1,52 +1,83 @@
-# Engineering Document Inspector 📄
+# Engineering Document Inspector
 
-A Python-based desktop application designed to streamline the review process of engineering documents (PDFs). Developed to assist in managing comments on P&ID, Loop Drawings, and Wiring Diagrams at **PT Yokogawa Indonesia**.
+Desktop tool that extracts every review comment from an engineering PDF (P&ID, loop drawings,
+wiring diagrams ...) into a searchable dashboard and exports it as a formal report.
+Built for the Engineering Department at **PT Yokogawa Indonesia**.
 
-## 🚀 Key Features
+## Features
 
-* **Deep PDF Scanning**: Automatically extracts comments, annotations, and markup info from PDF files.
-* **Modern Dashboard**: Built with `CustomTkinter` for a clean, dark/light mode compatible interface.
-* **Search & Filter**: Quickly find specific comments by user or keyword.
-* **Automated Reporting**:
-    * Export findings to **Excel** (custom formatted log).
-    * Export findings to **Word** (formal report format).
-* **Statistics**: View "Top Reviewer" and "Busiest Page" metrics instantly.
+- **Deep scan** of all annotations: sticky notes, free text, highlights, underlines, strike-outs, shapes, stamps.
+- **Reply threads & review status** (Accepted / Rejected / Completed ...) grouped under the parent comment.
+- **Marked text**: shows the text under a highlight/underline/strike-out.
+- **Filter & sort** by keyword, reviewer, type, status, page range (`1-3, 7`), "comments only".
+- **Detail panel** with page preview and the selected comment outlined in red.
+- **Reports**: Excel (log + summary sheet), Word (formal landscape report), CSV. Export all or only the current filter.
+- Password-protected PDFs, drag & drop, recent files, Light / Dark / System theme.
 
-## 🛠 Technology Stack
+Shortcuts: `Ctrl+O` open · `Ctrl+F` search · `Esc` clear filters · double-click or `Ctrl+C` copy comment.
 
-* **Language**: Python 3.10+
-* **GUI**: CustomTkinter
-* **PDF Engine**: PyMuPDF (Fitz)
-* **Data Handling**: Pandas, OpenPyXL
-* **Reporting**: Python-Docx
+## Run from source
 
-## 📦 Installation
+Requires Python 3.10+.
 
-1.  Clone the repository:
-    ```bash
-    git clone [https://github.com/username-anda/yokogawa-pdf-inspector.git](https://github.com/username-anda/yokogawa-pdf-inspector.git)
-    cd yokogawa-pdf-inspector
-    ```
+```bash
+git clone https://github.com/wisnufitra/engineering-pdf-inspector.git
+cd engineering-pdf-inspector
+pip install -r requirements.txt
+python main.py
+```
 
-2.  Install dependencies:
-    ```bash
-    pip install -r requirements.txt
-    ```
+## Tests
 
-3.  Run the application:
-    ```bash
-    python main.py
-    ```
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
 
-## 📷 Screenshots
+## Build the Windows executable
 
-*(Optional: Anda bisa memasukkan screenshot aplikasi di sini nanti)*
+```bash
+pip install -r requirements-dev.txt
+pyinstaller YokogawaInspector.spec --noconfirm
+# result: dist/YokogawaInspector.exe
+```
 
-## 👤 Author
+## Project layout
 
-**Wisnu Fitra Rachman**
-* Electronics Instrumentation Student at Politeknik Teknologi Nuklir Indonesia
-* Intern at PT Yokogawa Indonesia (Project Engineer Division)
+```
+main.py                 entry point
+inspector/
+  scanner.py            PDF annotation extraction (no GUI imports)
+  analysis.py           statistics, filtering, sorting
+  exporters.py          Excel / Word / CSV
+  settings.py           theme + recent files (stored in %APPDATA%)
+  ui/                   CustomTkinter interface
+assets/                 logo
+tests/                  pytest suite
+```
 
----
-*Disclaimer: This tool is developed for internal productivity enhancement and educational purposes.*
+
+## Benchmark
+
+`tools/benchmark_gui.py` drives the real application window over a folder of PDFs and records the time of each step
+(open and scan, preview, filter, three exports). The result file holds anonymous ids and numbers only.
+
+```bash
+python tools/benchmark_gui.py "path/to/pdf/folder" --out results.csv --repeats 3
+```
+
+## Privacy
+
+All processing is local. The tool has no network component, and exports are written only where you choose.
+
+## License and citation
+
+Released under the [MIT License](LICENSE). Citation details are in [CITATION.cff](CITATION.cff).
+Third-party logos in `assets/` belong to their owners and are not covered by the license.
+
+## Author
+
+**Wisnu Fitra Rachman** - Electronics Instrumentation student, Politeknik Teknologi Nuklir Indonesia;
+intern at PT Yokogawa Indonesia (Project Engineer Division).
+
+*Disclaimer: developed for internal productivity enhancement and educational purposes.*

@@ -1,19 +1,29 @@
-# Python cache
+# Python
 __pycache__/
 *.py[cod]
+.pytest_cache/
 
-# Virtual Environment
+# Virtual environments
 venv/
+.venv/
 env/
 
-# IDE settings
+# Build output
+build/
+dist/
+
+# IDE
 .vscode/
 .idea/
 
-# Excel & Word Outputs (Hasil generate tidak perlu diupload)
+# Generated reports
 *.xlsx
 *.docx
+*.csv
 
-# System files
+# OS
 .DS_Store
 Thumbs.db
+
+# Confidential client documents and unpublished manuscript - never commit
+Paper/

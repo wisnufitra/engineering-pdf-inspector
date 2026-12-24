@@ -1,15 +1,18 @@
 # -*- mode: python ; coding: utf-8 -*-
+# Build:  pyinstaller YokogawaInspector.spec --noconfirm
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('logo_yokogawa.png', '.')]
+datas = [('assets/logo_yokogawa.png', 'assets')]
 binaries = []
 hiddenimports = []
-tmp_ret = collect_all('customtkinter')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-
+for package in ('customtkinter', 'tkinterdnd2'):
+    pkg_datas, pkg_binaries, pkg_hidden = collect_all(package)
+    datas += pkg_datas
+    binaries += pkg_binaries
+    hiddenimports += pkg_hidden
 
 a = Analysis(
-    ['komentar_pdf.py'],
+    ['main.py'],
     pathex=[],
     binaries=binaries,
     datas=datas,
@@ -17,7 +20,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['pandas', 'numpy', 'pytest'],
     noarchive=False,
     optimize=0,
 )
@@ -33,8 +36,7 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
-    upx_exclude=[],
+    upx=False,
     runtime_tmpdir=None,
     console=False,
     disable_windowed_traceback=False,
