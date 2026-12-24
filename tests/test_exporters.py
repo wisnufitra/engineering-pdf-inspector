@@ -1,3 +1,4 @@
+import re
 import csv
 
 from docx import Document
@@ -57,3 +58,12 @@ def test_formula_injection_is_neutralised(tmp_path):
     with open(csv_path, encoding="utf-8-sig", newline="") as fh:
         row = list(csv.reader(fh))[1]
     assert row[5].startswith("'=") and row[2].startswith("'=")
+
+
+def test_csv_separator_cannot_start_a_formula_cell():
+    from inspector.exporters import _csv_safe
+    for raw in ("ok;=cmd|' /C calc'!A0", "a,=1+1", "x\t=SUM(A1)", "line\n@HYPERLINK(1)", "plain text", "5 - 3"):
+        out = _csv_safe(raw)
+        for part in re.split(r"[;,\t\r\n|]", out):
+            assert not part.lstrip().startswith(("=", "+", "@")) or part.lstrip().startswith("'"), (raw, out)
+    assert _csv_safe("plain text") == "plain text"

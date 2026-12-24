@@ -33,10 +33,19 @@ def clean_text(value: str) -> str:
     return _ILLEGAL.sub("", value or "")
 
 
+_SEPARATED_FORMULA = re.compile(r"([;,\t\r\n|])(\s*)([=+\-@])")
+
+
 def _csv_safe(value):
-    """Neutralise spreadsheet formula prefixes in untrusted text (CSV injection)."""
+    """Neutralise spreadsheet formula prefixes in untrusted text (CSV injection).
+
+    Besides the start of the value, a prefix is also neutralised after a separator that a
+    spreadsheet may split on (';' is the list separator in many regional settings, so
+    'ok;=cmd' could otherwise become a second cell that starts with '=').
+    """
     if isinstance(value, str):
         value = clean_text(value)
+        value = _SEPARATED_FORMULA.sub(lambda m: m.group(1) + m.group(2) + "'" + m.group(3), value)
         if value.lstrip().startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r")):
             return "'" + value
     return value
@@ -149,7 +158,7 @@ def _summary_sheet(wb: Workbook, result: ScanResult, comments: Sequence[Comment]
 def export_csv(comments: Sequence[Comment], path: str) -> None:
     """UTF-8 with BOM so Excel opens accents/symbols correctly."""
     with open(path, "w", newline="", encoding="utf-8-sig") as fh:
-        writer = csv.writer(fh)
+        writer = csv.writer(fh, quoting=csv.QUOTE_ALL)
         writer.writerow(HEADERS)
         for c in comments:
             row = _row(c)
